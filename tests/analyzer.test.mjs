@@ -58,6 +58,8 @@ test("JSON, CSV, and self-contained HTML reports are generated", async () => wit
   assert.match(toCsv(report), /path,directory,extension/);
   const html = toHtml(report);
   assert.match(html, /Folder Archaeologist/);
+  assert.match(html, /File-type storage distribution/);
+  assert.match(html, /conic-gradient/);
   assert.match(html, /id="file-type-filter"/);
   assert.match(html, /id="file-sort"/);
   assert.match(html, /Showing "\+files\.length/);

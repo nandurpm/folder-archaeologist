@@ -32,6 +32,22 @@ function interactiveFiles(report) {
   return `<section id="interactive-files"><div class="explorer-heading"><div><h2>Explore scanned files</h2><p>Filter the embedded report locally. These controls do not rescan, upload, or modify the analyzed folder.</p></div><span id="file-result-count" aria-live="polite"></span></div><div class="file-controls"><label>File type<select id="file-type-filter"><option value="all">All file types</option>${options}</select></label><label>Sort files<select id="file-sort"><option value="size-desc">Largest first</option><option value="size-asc">Smallest first</option><option value="created-desc">Newest created first</option><option value="created-asc">Oldest created first</option><option value="type-asc">Type A–Z</option></select></label></div><div class="table-wrap"><table><thead><tr><th>Path</th><th>Type</th><th>Storage</th><th>Created</th></tr></thead><tbody id="interactive-file-rows"></tbody></table></div></section>`;
 }
 
+function fileTypePie(report) {
+  const palette = ["#0f766e", "#0284c7", "#7c3aed", "#db2777", "#d97706", "#65a30d", "#64748b", "#dc2626"];
+  const items = report.fileTypes.filter(item => item.bytes > 0);
+  const total = items.reduce((sum, item) => sum + item.bytes, 0);
+  if (!total) return `<section><h2>File-type storage distribution</h2><p>No file bytes are available for a chart.</p></section>`;
+  let offset = 0;
+  const slices = items.map((item, index) => {
+    const start = (offset / total) * 100;
+    offset += item.bytes;
+    return `${palette[index % palette.length]} ${start.toFixed(3)}% ${((offset / total) * 100).toFixed(3)}%`;
+  });
+  const legend = items.map((item, index) => `<li style="display:flex;align-items:center;gap:7px;font-size:.82rem"><i style="width:10px;height:10px;border-radius:50%;background:${palette[index % palette.length]};flex:none"></i><span>${escapeHtml(item.type)}</span><b style="margin-left:auto;color:#466273;font-size:.76rem">${formatBytes(item.bytes)} · ${((item.bytes / total) * 100).toFixed(1)}%</b></li>`).join("");
+  const description = items.map(item => `${item.type} ${formatBytes(item.bytes)}`).join(", ");
+  return `<section style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><h2 style="margin:0">File-type storage distribution</h2><p style="margin:.4rem 0;color:#516978;font-size:.9rem">Share of total scanned file bytes. This chart is derived from the local report only.</p><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:7px 16px;margin:14px 0 0;padding:0;list-style:none">${legend}</ul></div><div role="img" aria-label="File-type storage distribution: ${escapeHtml(description)}" style="width:190px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(${slices.join(",")});box-shadow:inset 0 0 0 1px #fff"><span style="width:112px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;background:#fff;text-align:center;font-weight:800;color:#0f476b">${formatBytes(total)}<small style="display:block;color:#64748b;font-size:.72rem;font-weight:600">total</small></span></div></section>`;
+}
+
 function interactiveScript() {
   return `<script>(function(){const report=JSON.parse(document.getElementById("report-data").textContent);const type=document.getElementById("file-type-filter"),sort=document.getElementById("file-sort"),rows=document.getElementById("interactive-file-rows"),count=document.getElementById("file-result-count");const bytes=n=>{if(!n)return"0 B";const u=["B","KB","MB","GB","TB"],i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),u.length-1);return(n/1024**i).toFixed(i?2:0)+" "+u[i]};const compare=(a,b)=>{if(sort.value==="size-asc")return a.bytes-b.bytes||a.path.localeCompare(b.path);if(sort.value==="created-desc")return b.createdAt.localeCompare(a.createdAt)||a.path.localeCompare(b.path);if(sort.value==="created-asc")return a.createdAt.localeCompare(b.createdAt)||a.path.localeCompare(b.path);if(sort.value==="type-asc")return a.extension.localeCompare(b.extension)||a.path.localeCompare(b.path);return b.bytes-a.bytes||a.path.localeCompare(b.path)};function cell(value){const el=document.createElement("td");el.textContent=value;return el}function render(){const files=report.files.filter(file=>type.value==="all"||file.extension===type.value).sort(compare);count.textContent="Showing "+files.length+" of "+report.files.length+" files";rows.replaceChildren(...files.map(file=>{const row=document.createElement("tr");row.append(cell(file.path),cell(file.extension),cell(bytes(file.bytes)),cell(new Date(file.createdAt).toLocaleString()));return row}));if(!files.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=4;cell.textContent="No scanned files match this filter.";row.append(cell);rows.append(row)}}type.addEventListener("change",render);sort.addEventListener("change",render);render()})();</script>`;
 }
@@ -48,6 +64,7 @@ export function toHtml(report) {
   const emptyRows = report.emptyDirectories.map(path => `<tr><td>${escapeHtml(path)}</td></tr>`);
   const sections = [
     `<div class="grid"><section><h2>Storage by file type</h2>${typeBars || "<p>No files were found.</p>"}</section><section><h2>Safety and scope</h2><p><strong>Mode:</strong> ${escapeHtml(report.safety.mode)}</p><p>${escapeHtml(report.safety.statement)}</p><p><strong>Symlinks:</strong> ${report.safety.followsSymbolicLinks ? "followed" : "not followed"}</p></section></div>`,
+    fileTypePie(report),
     interactiveFiles(report),
     table("File-type distribution", ["Type", "Files", "Storage"], typeRows),
     table("Largest files", ["Path", "Storage", "Modified"], largestRows),

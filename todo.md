@@ -8,3 +8,4 @@
 - [x] Validate the CLI and report server, create a private GitHub repository, and push the completed project.
 - [x] Correct report-server option forwarding and add graceful busy-port handling.
 - [x] Add interactive HTML-report file filtering and sorting by type, size, and creation date, with regression coverage.
+- [x] Add a self-contained visual pie chart for scanned file-type storage distribution to the HTML report.
