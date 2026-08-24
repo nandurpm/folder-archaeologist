@@ -56,7 +56,11 @@ test("age classification uses stable boundaries", () => {
 test("JSON, CSV, and self-contained HTML reports are generated", async () => withFixture(async root => {
   const report = await scanDirectory(root, { hash: false });
   assert.match(toCsv(report), /path,directory,extension/);
-  assert.match(toHtml(report), /Folder Archaeologist/);
+  const html = toHtml(report);
+  assert.match(html, /Folder Archaeologist/);
+  assert.match(html, /id="file-type-filter"/);
+  assert.match(html, /id="file-sort"/);
+  assert.match(html, /Showing "\+files\.length/);
   const output = join(root, "generated-reports");
   const paths = await writeReports(report, output);
   assert.match(await readFile(paths.json, "utf8"), /schemaVersion/);

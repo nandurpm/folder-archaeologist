@@ -21,7 +21,7 @@ pnpm install
 pnpm scan -- ./path/to/folder --out reports/my-scan
 ```
 
-The command prints a compact result object and writes `folder-archaeologist-report.json`, `folder-archaeologist-files.csv`, and `folder-archaeologist-report.html` to the output directory.
+The command prints a compact result object and writes `folder-archaeologist-report.json`, `folder-archaeologist-files.csv`, and `folder-archaeologist-report.html` to the output directory. The HTML report includes a local interactive file explorer that filters by extension and sorts embedded scanned-file rows by size, creation date, or type; it never rescans or changes the selected folder.
 
 ## Local Windows and Linux use
 
@@ -57,7 +57,7 @@ pnpm test
 pnpm check
 ```
 
-The tests cover metadata parsing, SHA-256 duplicate grouping, directory aggregation, exclusions, age classification, and all report formats. Generated reports are ignored by Git by default because they may contain local paths and file metadata.
+The tests cover metadata parsing, SHA-256 duplicate grouping, directory aggregation, exclusions, age classification, report formats, and the HTML explorer controls. Generated reports are ignored by Git by default because they may contain local paths and file metadata. See [`docs/REPORT_INTERACTIONS.md`](docs/REPORT_INTERACTIONS.md) for the interactive report behavior.
 
 ## Privacy and operational notes
 
