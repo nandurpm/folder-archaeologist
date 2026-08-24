@@ -14,7 +14,8 @@
     "serve": "node src/cli.mjs serve reports/demo",
     "test": "node --test tests/*.test.mjs",
     "check": "node --check src/analyzer.mjs && node --check src/reports.mjs && node --check src/cli.mjs",
-    "start:local": "node scripts/run-local.mjs serve"
+    "start:local": "node scripts/run-local.mjs serve",
+    "start": "node src/render.mjs"
   },
   "engines": {
     "node": ">=20"
