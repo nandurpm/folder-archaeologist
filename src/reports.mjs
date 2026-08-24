@@ -37,15 +37,19 @@ function fileTypePie(report) {
   const items = report.fileTypes.filter(item => item.bytes > 0);
   const total = items.reduce((sum, item) => sum + item.bytes, 0);
   if (!total) return `<section><h2>File-type storage distribution</h2><p>No file bytes are available for a chart.</p></section>`;
-  let offset = 0;
+  const point = angle => ({ x: 100 + 94 * Math.cos((angle - 90) * Math.PI / 180), y: 100 + 94 * Math.sin((angle - 90) * Math.PI / 180) });
+  let angle = 0;
   const slices = items.map((item, index) => {
-    const start = (offset / total) * 100;
-    offset += item.bytes;
-    return `${palette[index % palette.length]} ${start.toFixed(3)}% ${((offset / total) * 100).toFixed(3)}%`;
+    const start = angle;
+    angle += (item.bytes / total) * 360;
+    const title = `${item.type}: ${item.count} file${item.count === 1 ? "" : "s"}, ${formatBytes(item.bytes)}`;
+    if (angle - start >= 359.999) return `<circle cx="100" cy="100" r="94" fill="${palette[index % palette.length]}" tabindex="0" aria-label="${escapeHtml(title)}"><title>${escapeHtml(title)}</title></circle>`;
+    const from = point(start), to = point(angle);
+    return `<path d="M 100 100 L ${from.x.toFixed(3)} ${from.y.toFixed(3)} A 94 94 0 ${angle - start > 180 ? 1 : 0} 1 ${to.x.toFixed(3)} ${to.y.toFixed(3)} Z" fill="${palette[index % palette.length]}" tabindex="0" aria-label="${escapeHtml(title)}" style="cursor:help;transition:opacity .15s"><title>${escapeHtml(title)}</title></path>`;
   });
   const legend = items.map((item, index) => `<li style="display:flex;align-items:center;gap:7px;font-size:.82rem"><i style="width:10px;height:10px;border-radius:50%;background:${palette[index % palette.length]};flex:none"></i><span>${escapeHtml(item.type)}</span><b style="margin-left:auto;color:#466273;font-size:.76rem">${formatBytes(item.bytes)} · ${((item.bytes / total) * 100).toFixed(1)}%</b></li>`).join("");
   const description = items.map(item => `${item.type} ${formatBytes(item.bytes)}`).join(", ");
-  return `<section style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><h2 style="margin:0">File-type storage distribution</h2><p style="margin:.4rem 0;color:#516978;font-size:.9rem">Share of total scanned file bytes. This chart is derived from the local report only.</p><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:7px 16px;margin:14px 0 0;padding:0;list-style:none">${legend}</ul></div><div role="img" aria-label="File-type storage distribution: ${escapeHtml(description)}" style="width:190px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(${slices.join(",")});box-shadow:inset 0 0 0 1px #fff"><span style="width:112px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;background:#fff;text-align:center;font-weight:800;color:#0f476b">${formatBytes(total)}<small style="display:block;color:#64748b;font-size:.72rem;font-weight:600">total</small></span></div></section>`;
+  return `<section style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><h2 style="margin:0">File-type storage distribution</h2><p style="margin:.4rem 0;color:#516978;font-size:.9rem">Hover or focus a chart slice for its exact file count and storage total. This chart is derived from the local report only.</p><ul style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:7px 16px;margin:14px 0 0;padding:0;list-style:none">${legend}</ul></div><svg role="img" aria-label="File-type storage distribution: ${escapeHtml(description)}" viewBox="0 0 200 200" style="width:190px;aspect-ratio:1;flex:none;filter:drop-shadow(0 0 0 1px #fff)">${slices.join("")}<circle cx="100" cy="100" r="55" fill="#fff"></circle><text x="100" y="96" text-anchor="middle" fill="#0f476b" font-size="15" font-weight="800">${formatBytes(total)}</text><text x="100" y="114" text-anchor="middle" fill="#64748b" font-size="11">total</text></svg></section>`;
 }
 
 function interactiveScript() {

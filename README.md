@@ -21,7 +21,7 @@ pnpm install
 pnpm scan -- ./path/to/folder --out reports/my-scan
 ```
 
-The command prints a compact result object and writes `folder-archaeologist-report.json`, `folder-archaeologist-files.csv`, and `folder-archaeologist-report.html` to the output directory. The HTML report includes a local interactive file explorer that filters by extension and sorts embedded scanned-file rows by size, creation date, or type, plus a pie chart and text legend for file-type storage distribution. These features use only the report’s embedded data; they never rescan or change the selected folder.
+The command prints a compact result object and writes `folder-archaeologist-report.json`, `folder-archaeologist-files.csv`, and `folder-archaeologist-report.html` to the output directory. The HTML report includes a local interactive file explorer that filters by extension and sorts embedded scanned-file rows by size, creation date, or type, plus a pie chart and text legend for file-type storage distribution. Hovering or keyboard-focusing a pie slice exposes its exact file count and total bytes. These features use only the report’s embedded data; they never rescan or change the selected folder.
 
 ## Local Windows and Linux use
 
