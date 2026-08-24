@@ -1,0 +1,162 @@
+# Batch deployment Blueprint for the archive's remaining pending web reports.
+# Existing Render services and services already created manually are intentionally omitted.
+services:
+  - type: web
+    name: energy-monitor
+    runtime: node
+    repo: https://github.com/nandurpm/energy-monitor
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: component-vault
+    runtime: node
+    repo: https://github.com/nandurpm/component-vault
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: resistor-vision
+    runtime: node
+    repo: https://github.com/nandurpm/resistor-vision
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: pcb-component-finder
+    runtime: node
+    repo: https://github.com/nandurpm/pcb-component-finder
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: signal-lab
+    runtime: node
+    repo: https://github.com/nandurpm/signal-lab
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: motor-toolbox
+    runtime: node
+    repo: https://github.com/nandurpm/motor-toolbox
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: machine-logbook
+    runtime: node
+    repo: https://github.com/nandurpm/machine-logbook
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: screen-explainer
+    runtime: node
+    repo: https://github.com/nandurpm/screen-explainer
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: diagram-script
+    runtime: node
+    repo: https://github.com/nandurpm/diagram-script
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: tech-calc
+    runtime: node
+    repo: https://github.com/nandurpm/tech-calc
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: mini-tool-factory
+    runtime: node
+    repo: https://github.com/nandurpm/mini-tool-factory
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: command-center
+    runtime: node
+    repo: https://github.com/nandurpm/command-center
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: storage-forensics
+    runtime: node
+    repo: https://github.com/nandurpm/storage-forensics
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: privacy-inspector
+    runtime: node
+    repo: https://github.com/nandurpm/privacy-inspector
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: repo-time-machine
+    runtime: node
+    repo: https://github.com/nandurpm/repo-time-machine
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+
+  - type: web
+    name: project-digital-twin
+    runtime: node
+    repo: https://github.com/nandurpm/project-digital-twin
+    branch: main
+    region: oregon
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
