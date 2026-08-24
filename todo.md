@@ -5,5 +5,5 @@
 - [x] Generate JSON, CSV, and self-contained HTML reports without modifying scanned folders.
 - [x] Provide Linux and Windows local launchers, configurable localhost report serving, and portable-use documentation.
 - [x] Add synthetic demo fixtures and automated tests for metadata, duplicates, directory aggregation, exclusions, age classes, and reports.
-- [ ] Validate the CLI and report server, create a private GitHub repository, and push the completed project.
+- [x] Validate the CLI and report server, create a private GitHub repository, and push the completed project.
 - [x] Correct report-server option forwarding and add graceful busy-port handling.
