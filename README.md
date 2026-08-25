@@ -66,3 +66,9 @@ Folder Archaeologist processes local paths and metadata in its Node.js process. 
 ## License
 
 This project is available under the [MIT License](LICENSE).
+
+## Live Render Demo
+
+A responsive, synthetic/demo report is available at [https://folder-archaeologist.onrender.com](https://folder-archaeologist.onrender.com). The hosted view is read-only and preserves the repository's documented local-first boundaries.
+
+<!-- render-live-url:https://folder-archaeologist.onrender.com -->
