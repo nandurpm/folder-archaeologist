@@ -1,3 +1,10 @@
+/*
+ * ============================================================
+ * FILE: analyzer.mjs
+ * PURPOSE: Scans directory metadata, detects structural patterns, and produces Folder Archaeologist's non-destructive organization findings.
+ * ============================================================
+ */
+
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";

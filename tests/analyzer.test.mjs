@@ -1,3 +1,10 @@
+/*
+ * ============================================================
+ * FILE: analyzer.test.mjs
+ * PURPOSE: Exercises Folder Archaeologist's domain behavior, validation, persistence, reporting, and safety boundaries with the Node.js test runner.
+ * ============================================================
+ */
+
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

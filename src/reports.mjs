@@ -1,3 +1,10 @@
+/*
+ * ============================================================
+ * FILE: reports.mjs
+ * PURPOSE: Builds Folder Archaeologist's machine-readable and interactive report artifacts from completed scans.
+ * ============================================================
+ */
+
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 

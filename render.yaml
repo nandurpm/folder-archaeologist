@@ -1,3 +1,8 @@
+# ============================================================
+# FILE: render.yaml
+# PURPOSE: Supports Read-only local folder archaeology with streamed duplicate detection and portable reports by implementing the responsibilities represented by this module.
+# ============================================================
+
 # Batch deployment Blueprint for the archive's remaining pending web reports.
 # Existing Render services and services already created manually are intentionally omitted.
 services:

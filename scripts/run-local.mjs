@@ -1,3 +1,10 @@
+/*
+ * ============================================================
+ * FILE: run-local.mjs
+ * PURPOSE: Normalizes local launcher arguments and starts the appropriate Folder Archaeologist command or development server.
+ * ============================================================
+ */
+
 import { spawn } from "node:child_process";
 
 const args = process.argv.slice(2);
