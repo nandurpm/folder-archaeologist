@@ -2,13 +2,13 @@
 
 **Folder Archaeologist** is a portable, read-only local analysis tool for understanding a folder’s storage footprint and digital history. It recursively records file metadata, directory totals, age bands, naming patterns, empty folders, and duplicate groups; it then produces JSON, CSV, and self-contained HTML reports.
 
-> **Safety boundary:** A scan never deletes, renames, moves, or modifies files. Optional duplicate detection reads files only to calculate SHA-256 hashes, using streams rather than loading whole files into memory. Symbolic links are not followed.
+> **Safety boundary:** A scan never deletes, renames, moves, or modifies files. Optional duplicate detection reads files only to calculate SHA-256 hashes, using streams rather than loading whole files into memory. Symbolic-link entries are skipped, including a linked scan root. File hashes are checked against the file metadata before and after reading. Do not scan a folder concurrently modified by an untrusted process; these checks are not a filesystem sandbox.
 
 | Capability | Behavior |
 |---|---|
 | Recursive inventory | Records path, extension, bytes, and created/modified timestamps for ordinary files. |
 | Storage history | Shows file-type distribution, directory totals, age bands, largest files, and oldest/newest files. |
-| Duplicate detection | Groups files with the same streamed SHA-256 hash; it does not take cleanup action. |
+| Duplicate detection | Groups file paths with the same streamed SHA-256 and size, and identifies hard-link aliases when file identity is available. Totals are logical bytes per path, not physical allocation or reclaimable space. It does not take cleanup action. |
 | Portable reports | Writes JSON, CSV, and a self-contained HTML report to a chosen output folder. |
 | Exclusions and progress | Supports repeatable glob-like exclusions and reports scan progress to the terminal. |
 
@@ -21,11 +21,11 @@ pnpm install
 pnpm scan -- ./path/to/folder --out reports/my-scan
 ```
 
-The command prints a compact result object and writes `folder-archaeologist-report.json`, `folder-archaeologist-files.csv`, and `folder-archaeologist-report.html` to the output directory. The HTML report includes a local interactive file explorer that filters by extension and sorts embedded scanned-file rows by size, creation date, or type, plus a pie chart and text legend for file-type storage distribution. Hovering or keyboard-focusing a pie slice exposes its exact file count and total bytes. These features use only the report’s embedded data; they never rescan or change the selected folder.
+The command prints a compact result object and writes `folder-archaeologist-report.json`, `folder-archaeologist-files.csv`, and `folder-archaeologist-report.html` to the output directory. The HTML report includes a local interactive file explorer that filters by extension and sorts embedded scanned-file rows by size, creation date, or type in bounded pages, plus a pie chart and text legend for file-type storage distribution. Hovering or keyboard-focusing a pie slice exposes its exact file count and total bytes. These features use only the report’s embedded data; they never rescan or change the selected folder.
 
 ## Local Windows and Linux use
 
-The repository is a portable local app: use the CLI directly or host a completed HTML report on **localhost**. It is not a compiled desktop installer and has no Manus or public production URL.
+The repository is a portable local app: use the CLI directly or host a completed HTML report on **localhost**. It is not a compiled desktop installer; a separate hosted synthetic demo is available.
 
 | Task | Linux / macOS shell | Windows PowerShell or Command Prompt |
 |---|---|---|
@@ -35,7 +35,7 @@ The repository is a portable local app: use the CLI directly or host a completed
 | Skip hashing for a faster metadata pass | `./run-local.sh scan ./Documents --no-hash` | `run-local.cmd scan C:\Users\You\Documents --no-hash` |
 | Serve a finished report on a chosen local port | `./run-local.sh serve reports/docs --port=4040` | `run-local.cmd serve reports\docs --port=4040` |
 
-The report server binds only to `127.0.0.1`; open `http://127.0.0.1:4040` in the same laptop’s browser. Set `PORT=4050` (Linux/macOS) or `set PORT=4050` (Windows Command Prompt) as an alternative to `--port`. A scan’s output directory must be separate from the folder being inspected to avoid analyzing the generated reports.
+The report server binds only to `127.0.0.1`; open `http://127.0.0.1:4040` in the same laptop’s browser. Set `PORT=4050` (Linux/macOS) or `set PORT=4050` (Windows Command Prompt) as an alternative to `--port`. A scan’s output directory is required to be outside the folder being inspected, including resolved path aliases. Report generation refuses linked destinations. Local serving exposes only the documented report output names.
 
 ## CLI reference
 
@@ -69,7 +69,7 @@ This project is available under the [MIT License](LICENSE).
 
 ## Live Render Demo
 
-A responsive, synthetic/demo report is available at [https://folder-archaeologist.onrender.com](https://folder-archaeologist.onrender.com). The hosted view is read-only and preserves the repository's documented local-first boundaries.
+A responsive, synthetic/demo report is available at [https://folder-archaeologist.onrender.com](https://folder-archaeologist.onrender.com). The hosted view scans only the bundled synthetic archive, labels simulated timestamps, and never opens local report directories. It is read-only and preserves the repository's documented local-first boundaries.
 
 <!-- render-live-url:https://folder-archaeologist.onrender.com -->
 

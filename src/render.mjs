@@ -1,57 +1,17 @@
-import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
-import { access, readdir, readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { basename, dirname, extname, join, resolve } from 'node:path';
-
-const root = resolve('reports');
-const port = Number(process.env.PORT || 4080);
-const fullViewportCss = '<style id="render-full-viewport">html,body{width:100%;min-height:100%;margin:0}body{min-height:100vh}main,.wrap,.app,.container{max-width:none;box-sizing:border-box}@media(max-width:640px){body{min-width:0;overflow-x:hidden}}</style>';
-
-function runDemo() {
-  return new Promise((resolveRun, reject) => {
-    const child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'demo', '--silent'], { stdio: 'inherit' });
-    child.on('error', error => reject(new Error(`Unable to generate the demonstration report: ${error.message}`)));
-    child.on('close', code => code === 0 ? resolveRun() : reject(new Error(`Demo report generation exited with code ${code}.`)));
-  });
-}
-
-async function findHtml(folder) {
-  let entries = [];
-  try { entries = await readdir(folder, { withFileTypes: true }); } catch { return null; }
-  for (const entry of entries) {
-    const candidate = join(folder, entry.name);
-    if (entry.isDirectory()) { const found = await findHtml(candidate); if (found) return found; }
-    if (entry.isFile() && ['.html', '.htm'].includes(extname(entry.name).toLowerCase())) return candidate;
-  }
-  return null;
-}
-
-function contentType(file) {
-  return { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }[extname(file).toLowerCase()] || 'application/octet-stream';
-}
-
-await runDemo();
-const entry = await findHtml(root);
-if (!entry) throw new Error('No generated HTML report was found under reports/.');
-const entryDir = dirname(entry);
-
-createServer(async (request, response) => {
-  const pathname = new URL(request.url || '/', 'http://localhost').pathname;
-  const file = pathname === '/' ? entry : resolve(entryDir, basename(pathname));
-  if (!file.startsWith(`${entryDir}/`)) { response.writeHead(403); response.end('Forbidden'); return; }
-  try {
-    await access(file);
-    if (['.html', '.htm'].includes(extname(file).toLowerCase())) {
-      const source = await readFile(file, 'utf8');
-      const html = source.includes('</head>') ? source.replace('</head>', `${fullViewportCss}</head>`) : `${fullViewportCss}${source}`;
-      response.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-store' });
-      response.end(html);
-      return;
-    }
-    response.writeHead(200, { 'Content-Type': contentType(file), 'Cache-Control': 'no-store' });
-    createReadStream(file).pipe(response);
-  } catch {
-    response.writeHead(404); response.end('Report asset not found');
-  }
-}).listen(port, '0.0.0.0', () => console.log(JSON.stringify({ port, mode: 'synthetic-demo-report-host', entry: entry.replace(process.cwd(), '.') })));
+import { createServer } from "node:http";
+import { makeDemoReport } from "./demo.mjs";
+import { toHtml,toCsv } from "./reports.mjs";
+const port=Number(process.env.PORT||4080);
+if(!Number.isInteger(port)||port<0||port>65535)throw Error("Invalid port.");
+const host=process.env.RENDER==="true"?"0.0.0.0":"127.0.0.1";
+const report=await makeDemoReport();
+const fullViewportCss='<style id="render-full-viewport">html,body{width:100%;min-height:100%;margin:0}body{min-height:100vh}main,.wrap,.app,.container{max-width:none;box-sizing:border-box}@media(max-width:640px){body{min-width:0;overflow-x:hidden}}</style>';
+const html=toHtml(report).replace('</head>',fullViewportCss+'</head>');
+const assets=new Map([['/',['text/html; charset=utf-8',html]],['/folder-archaeologist-report.html',['text/html; charset=utf-8',html]],['/folder-archaeologist-report.json',['application/json; charset=utf-8',JSON.stringify(report,null,2)+'\n']],['/folder-archaeologist-files.csv',['text/csv; charset=utf-8',toCsv(report)+'\n']]]);
+const server=createServer((req,res)=>{
+  if(!["GET","HEAD"].includes(req.method)){res.writeHead(405,{Allow:"GET, HEAD"});res.end();return;}
+  const asset=assets.get(new URL(req.url||"/","http://localhost").pathname);
+  if(!asset){res.writeHead(404);res.end("Report asset not found");return;}
+  const [type,body]=asset;res.writeHead(200,{"Content-Type":type,"Content-Length":Buffer.byteLength(body),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(req.method==="HEAD"?undefined:body);
+});
+server.listen(port,host,()=>console.log(JSON.stringify({port:server.address().port,host,mode:"synthetic-demo-report-host"})));

@@ -1,5 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { mkdir,writeFile,lstat,rename,rm,realpath } from "node:fs/promises";
+import { join,relative } from "node:path";
+import { randomUUID } from "node:crypto";
+import { separateOutput } from "./paths.mjs";
 
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes === 0) return "0 B";
@@ -13,8 +15,9 @@ function escapeHtml(value) {
 }
 
 function escapeCsv(value) {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  let text = String(value ?? "");
+  if(typeof value==="string"&&(/^[\s\u0000]*[=+\-@]/.test(text)||/^[\t\r\n]/.test(text)))text="'"+text;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export function toCsv(report) {
@@ -29,7 +32,7 @@ function table(title, headers, rows) {
 function interactiveFiles(report) {
   const types = [...new Set(report.files.map(file => file.extension))].sort((a, b) => a.localeCompare(b));
   const options = types.map(type => `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`).join("");
-  return `<section id="interactive-files"><div class="explorer-heading"><div><h2>Explore scanned files</h2><p>Filter the embedded report locally. These controls do not rescan, upload, or modify the analyzed folder.</p></div><span id="file-result-count" aria-live="polite"></span></div><div class="file-controls"><label>File type<select id="file-type-filter"><option value="all">All file types</option>${options}</select></label><label>Sort files<select id="file-sort"><option value="size-desc">Largest first</option><option value="size-asc">Smallest first</option><option value="created-desc">Newest created first</option><option value="created-asc">Oldest created first</option><option value="type-asc">Type A–Z</option></select></label></div><div class="table-wrap"><table><thead><tr><th>Path</th><th>Type</th><th>Storage</th><th>Created</th></tr></thead><tbody id="interactive-file-rows"></tbody></table></div></section>`;
+  return `<section id="interactive-files"><div class="explorer-heading"><div><h2>Explore scanned files</h2><p>Filter the embedded report locally. These controls do not rescan, upload, or modify the analyzed folder.</p></div><span id="file-result-count" aria-live="polite"></span></div><div class="file-controls"><label>File type<select id="file-type-filter"><option value="all">All file types</option>${options}</select></label><label>Sort files<select id="file-sort"><option value="size-desc">Largest first</option><option value="size-asc">Smallest first</option><option value="created-desc">Newest created first</option><option value="created-asc">Oldest created first</option><option value="type-asc">Type A–Z</option></select></label><div class="file-page"><button type="button" id="file-prev">Previous</button> <button type="button" id="file-next">Next</button></div></div><div class="table-wrap"><table><thead><tr><th>Path</th><th>Type</th><th>Storage</th><th>Created</th></tr></thead><tbody id="interactive-file-rows"></tbody></table></div></section>`;
 }
 
 function fileTypePie(report) {
@@ -53,7 +56,7 @@ function fileTypePie(report) {
 }
 
 function interactiveScript() {
-  return `<script>(function(){const report=JSON.parse(document.getElementById("report-data").textContent);const type=document.getElementById("file-type-filter"),sort=document.getElementById("file-sort"),rows=document.getElementById("interactive-file-rows"),count=document.getElementById("file-result-count");const bytes=n=>{if(!n)return"0 B";const u=["B","KB","MB","GB","TB"],i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),u.length-1);return(n/1024**i).toFixed(i?2:0)+" "+u[i]};const compare=(a,b)=>{if(sort.value==="size-asc")return a.bytes-b.bytes||a.path.localeCompare(b.path);if(sort.value==="created-desc")return b.createdAt.localeCompare(a.createdAt)||a.path.localeCompare(b.path);if(sort.value==="created-asc")return a.createdAt.localeCompare(b.createdAt)||a.path.localeCompare(b.path);if(sort.value==="type-asc")return a.extension.localeCompare(b.extension)||a.path.localeCompare(b.path);return b.bytes-a.bytes||a.path.localeCompare(b.path)};function cell(value){const el=document.createElement("td");el.textContent=value;return el}function render(){const files=report.files.filter(file=>type.value==="all"||file.extension===type.value).sort(compare);count.textContent="Showing "+files.length+" of "+report.files.length+" files";rows.replaceChildren(...files.map(file=>{const row=document.createElement("tr");row.append(cell(file.path),cell(file.extension),cell(bytes(file.bytes)),cell(new Date(file.createdAt).toLocaleString()));return row}));if(!files.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=4;cell.textContent="No scanned files match this filter.";row.append(cell);rows.append(row)}}type.addEventListener("change",render);sort.addEventListener("change",render);render()})();</script>`;
+  return `<script>(function(){const report=JSON.parse(document.getElementById("report-data").textContent);const type=document.getElementById("file-type-filter"),sort=document.getElementById("file-sort"),rows=document.getElementById("interactive-file-rows"),count=document.getElementById("file-result-count"),prev=document.getElementById("file-prev"),next=document.getElementById("file-next");let page=0;const pageSize=250;const bytes=n=>{if(!n)return"0 B";const u=["B","KB","MB","GB","TB"],i=Math.min(Math.floor(Math.log(n)/Math.log(1024)),u.length-1);return(n/1024**i).toFixed(i?2:0)+" "+u[i]};const compare=(a,b)=>{if(sort.value==="size-asc")return a.bytes-b.bytes||a.path.localeCompare(b.path);if(sort.value==="created-desc")return b.createdAt.localeCompare(a.createdAt)||a.path.localeCompare(b.path);if(sort.value==="created-asc")return a.createdAt.localeCompare(b.createdAt)||a.path.localeCompare(b.path);if(sort.value==="type-asc")return a.extension.localeCompare(b.extension)||a.path.localeCompare(b.path);return b.bytes-a.bytes||a.path.localeCompare(b.path)};function cell(value){const el=document.createElement("td");el.textContent=value;return el}function render(){const files=report.files.filter(file=>type.value==="all"||file.extension===type.value).sort(compare);page=Math.max(0,Math.min(page,Math.ceil(files.length/pageSize)-1));const first=page*pageSize,last=Math.min(first+pageSize,files.length);count.textContent="Showing "+(files.length?first+1:0)+"–"+last+" of "+files.length+" matching files ("+report.files.length+" total)";prev.disabled=page===0;next.disabled=last>=files.length;rows.replaceChildren(...files.slice(first,last).map(file=>{const row=document.createElement("tr");row.append(cell(file.path),cell(file.extension),cell(bytes(file.bytes)),cell(new Date(file.createdAt).toLocaleString()));return row}));if(!files.length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=4;cell.textContent="No scanned files match this filter.";row.append(cell);rows.append(row)}}type.addEventListener("change",()=>{page=0;render()});sort.addEventListener("change",()=>{page=0;render()});prev.addEventListener("click",()=>{page--;render()});next.addEventListener("click",()=>{page++;render()});render()})();</script>`;
 }
 
 export function toHtml(report) {
@@ -63,7 +66,7 @@ export function toHtml(report) {
   const typeRows = report.fileTypes.map(item => `<tr><td>${escapeHtml(item.type)}</td><td>${item.count}</td><td>${formatBytes(item.bytes)}</td></tr>`);
   const largestRows = report.largestFiles.map(item => `<tr><td>${escapeHtml(item.path)}</td><td>${formatBytes(item.bytes)}</td><td>${escapeHtml(item.modifiedAt)}</td></tr>`);
   const directoryRows = report.directories.slice(0, 20).map(item => `<tr><td>${escapeHtml(item.path)}</td><td>${item.descendantFileCount}</td><td>${formatBytes(item.size)}</td></tr>`);
-  const duplicateRows = report.duplicates.map(group => `<tr><td><code>${escapeHtml(group.hash.slice(0, 16))}…</code></td><td>${group.count}</td><td>${formatBytes(group.bytesPerFile)}</td><td>${group.paths.map(escapeHtml).join("<br>")}</td></tr>`);
+  const duplicateRows = report.duplicates.map(group => `<tr><td><code>${escapeHtml(group.hash.slice(0, 16))}…</code></td><td>${group.count}${group.hardLinkAliasCount?' ('+group.hardLinkAliasCount+' hard-link aliases)':''}</td><td>${formatBytes(group.bytesPerFile)}</td><td>${group.paths.map(escapeHtml).join("<br>")}</td></tr>`);
   const ageRows = report.ageDistribution.map(item => `<tr><td>${escapeHtml(item.label)}</td><td>${item.count}</td><td>${formatBytes(item.bytes)}</td></tr>`);
   const emptyRows = report.emptyDirectories.map(path => `<tr><td>${escapeHtml(path)}</td></tr>`);
   const sections = [
@@ -78,16 +81,31 @@ export function toHtml(report) {
     table("Empty directories", ["Path"], emptyRows),
   ].join("");
   const style = `:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#172033;background:#f2f5f9}body{margin:0;line-height:1.5}.wrap{max-width:1180px;margin:auto;padding:32px 20px 56px}header{background:linear-gradient(135deg,#10243f,#184d6b);color:white;border-radius:20px;padding:32px;box-shadow:0 16px 34px #142a4222}h1{margin:0;font-size:clamp(2rem,5vw,3.5rem)}header p{max-width:800px;color:#dce9f3}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:22px 0}.stat,section{background:white;border:1px solid #dce5ee;border-radius:14px;padding:17px;box-shadow:0 5px 14px #1720330a}.stat b{display:block;font-size:1.35rem;color:#0f476b}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.bar-row{display:grid;grid-template-columns:110px 1fr 95px;gap:8px;align-items:center;margin:10px 0;font-size:.88rem}.bar{height:10px;background:#e5edf5;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#17a37b;border-radius:99px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;border-bottom:1px solid #e6edf3;padding:9px;vertical-align:top}th{color:#466273;background:#f8fafc}code{font-size:.8rem}footer{color:#5d7180;font-size:.85rem;margin-top:24px}.explorer-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.explorer-heading h2{margin:0}.explorer-heading p{margin:.35rem 0 0;color:#516978;font-size:.9rem}.explorer-heading span{padding:.3rem .55rem;border-radius:99px;background:#e8f3f7;color:#0f5366;white-space:nowrap;font-size:.8rem;font-weight:700}.file-controls{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}.file-controls label{display:grid;gap:5px;color:#38505f;font-size:.78rem;font-weight:700}.file-controls select{min-width:185px;padding:8px 9px;border:1px solid #cbd9e3;border-radius:8px;background:#fff;color:#172033;font:inherit}@media(max-width:760px){.grid{grid-template-columns:1fr}.bar-row{grid-template-columns:80px 1fr 72px}.explorer-heading{display:grid}.file-controls label,.file-controls select{width:100%}}`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folder Archaeologist Report</title><style>${style}</style></head><body><main class="wrap"><header><h1>Folder Archaeologist</h1><p>Read-only local scan report for <strong>${escapeHtml(report.root)}</strong>. The report reads metadata and, when enabled, streams file contents only to calculate hashes. It never deletes, renames, moves, or modifies scanned files.</p><small>Generated ${escapeHtml(report.generatedAt)}</small></header><div class="stats"><div class="stat"><span>Files</span><b>${report.summary.fileCount}</b></div><div class="stat"><span>Directories</span><b>${report.summary.directoryCount}</b></div><div class="stat"><span>Storage</span><b>${formatBytes(report.summary.totalBytes)}</b></div><div class="stat"><span>Duplicate groups</span><b>${report.summary.duplicateGroupCount}</b></div><div class="stat"><span>Empty directories</span><b>${report.summary.emptyDirectoryCount}</b></div><div class="stat"><span>Skipped / unreadable</span><b>${report.summary.skippedEntryCount} / ${report.summary.errorCount}</b></div></div>${sections}<footer>Structured source data is embedded for local review only. No cleanup action is performed by this tool.</footer></main><script type="application/json" id="report-data">${safe}</script>${interactiveScript()}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folder Archaeologist Report</title><style>${style}</style></head><body><main class="wrap"><header><h1>Folder Archaeologist</h1><p>Read-only local scan report for <strong>${escapeHtml(report.root)}</strong>. The report reads metadata and, when enabled, streams file contents only to calculate hashes. It never deletes, renames, moves, or modifies scanned files.</p><small>Generated ${escapeHtml(report.generatedAt)}${report.demo?" — bundled synthetic files and simulated timestamps (not personal data).":""}</small></header><div class="stats"><div class="stat"><span>Files</span><b>${report.summary.fileCount}</b></div><div class="stat"><span>Directories</span><b>${report.summary.directoryCount}</b></div><div class="stat"><span>Logical bytes</span><b>${formatBytes(report.summary.totalBytes)}</b></div><div class="stat"><span>Duplicate groups</span><b>${report.summary.duplicateGroupCount}</b></div><div class="stat"><span>Empty directories</span><b>${report.summary.emptyDirectoryCount}</b></div><div class="stat"><span>Skipped / unreadable</span><b>${report.summary.skippedEntryCount} / ${report.summary.errorCount}</b></div></div>${sections}<footer>Structured source data is embedded for local review only. No cleanup action is performed by this tool.</footer></main><script type="application/json" id="report-data">${safe}</script>${interactiveScript()}</body></html>`;
 }
 
-export async function writeReports(report, outputDirectory, formats = ["json", "csv", "html"]) {
-  const target = resolve(outputDirectory);
-  await mkdir(target, { recursive: true });
-  const selected = new Set(formats.map(item => item.toLowerCase()));
-  const outputs = {};
-  if (selected.has("json")) { outputs.json = join(target, "folder-archaeologist-report.json"); await writeFile(outputs.json, `${JSON.stringify(report, null, 2)}\n`); }
-  if (selected.has("csv")) { outputs.csv = join(target, "folder-archaeologist-files.csv"); await writeFile(outputs.csv, `${toCsv(report)}\n`); }
-  if (selected.has("html")) { outputs.html = join(target, "folder-archaeologist-report.html"); await writeFile(outputs.html, toHtml(report)); }
+export function validateFormats(formats){
+  if(!Array.isArray(formats)||!formats.length||formats.some(format=>typeof format!=="string"||!["json","csv","html"].includes(format.toLowerCase())))throw Error("Formats must be selected from json,csv,html.");
+  return new Set(formats.map(format=>format.toLowerCase()));
+}
+export async function writeReports(report,outputDirectory,formats=["json","csv","html"]){
+  const selected=validateFormats(formats);
+  const target=await separateOutput(report.root,outputDirectory);
+  await mkdir(target,{recursive:true,mode:0o700});
+  if(relative(target,await realpath(target))!=="")throw Error("Output directory changed.");
+  const definitions={json:["folder-archaeologist-report.json",()=>JSON.stringify(report,null,2)+"\n"],csv:["folder-archaeologist-files.csv",()=>toCsv(report)+"\n"],html:["folder-archaeologist-report.html",()=>toHtml(report)]};
+  const outputs={};
+  // Check all destination files before writing any reports.
+  for(const format of selected){
+    const output=join(target,definitions[format][0]);
+    const existing=await lstat(output).catch(error=>{if(error.code==="ENOENT")return null;throw error;});
+    if(existing&&(!existing.isFile()||existing.isSymbolicLink()||existing.nlink>1))throw Error("Refusing linked or non-regular report output.");
+    outputs[format]=output;
+  }
+  for(const format of selected){
+    const output=outputs[format],temporary=output+".tmp-"+randomUUID();
+    try{await writeFile(temporary,definitions[format][1](),{flag:"wx",mode:0o600});await rename(temporary,output);}
+    finally{await rm(temporary,{force:true});}
+  }
   return outputs;
 }
