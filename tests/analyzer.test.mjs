@@ -64,10 +64,11 @@ test("JSON, CSV, and self-contained HTML reports are generated", async () => wit
   assert.match(html, /tabindex="0"/);
   assert.match(html, /id="file-type-filter"/);
   assert.match(html, /id="file-sort"/);
-  assert.match(html, /Showing "\+files\.length/);
-  const output = join(root, "generated-reports");
-  const paths = await writeReports(report, output);
-  assert.match(await readFile(paths.json, "utf8"), /schemaVersion/);
-  assert.match(await readFile(paths.csv, "utf8"), /nested\/image.JPG/);
-  assert.match(await readFile(paths.html, "utf8"), /Read-only local scan report/);
+  assert.match(html, /id="file-next"/);
+  const output=await mkdtemp(join(tmpdir(),"folder-report-"));
+  try{const paths=await writeReports(report,output);
+  assert.match(await readFile(paths.json,"utf8"),/schemaVersion/);
+  assert.match(await readFile(paths.csv,"utf8"),/nested\/image.JPG/);
+  assert.match(await readFile(paths.html,"utf8"),/Read-only local scan report/);
+  }finally{await rm(output,{recursive:true,force:true});}
 }));

@@ -13,7 +13,7 @@
     "demo": "node src/cli.mjs scan fixtures/demo-archive --out reports/demo",
     "serve": "node src/cli.mjs serve reports/demo",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check src/analyzer.mjs && node --check src/reports.mjs && node --check src/cli.mjs",
+    "check": "node --check src/analyzer.mjs && node --check src/reports.mjs && node --check src/cli.mjs && node --check src/render.mjs && node --check src/paths.mjs && node --check src/demo.mjs && node --check scripts/run-local.mjs",
     "start:local": "node scripts/run-local.mjs serve",
     "start": "node src/render.mjs"
   },
